@@ -16,7 +16,9 @@
 
   mermaid.registerLayoutLoaders(elkLayouts);
   mermaid.initialize({
-    startOnLoad: true,
+    // Rendered explicitly below, exactly once: Rocket Loader re-fires the load event,
+    // which would start a second, overlapping run with startOnLoad.
+    startOnLoad: false,
     // Sequential ids: the default timestamp ids can collide when a page has several diagrams.
     deterministicIds: true,
     layout: 'elk',
@@ -33,5 +35,6 @@
       edgeLabelBackground: '#ffffff',
     },
   });
+  mermaid.run();
 </script>
 {{- end }}
