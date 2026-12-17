@@ -1,41 +1,17 @@
 <pre class="mermaid-diagram">
 {{ .Inner | htmlEscape | safeHTML }}
 </pre>
-{{- /* Load mermaid.js once per page, only on pages that contain a diagram. */ -}}
-{{- if not (.Page.Store.Get "hasMermaid") }}
-{{- .Page.Store.Set "hasMermaid" true }}
+{{- /*
+  Emitted with every diagram on purpose: a module script with the same URL runs only once per
+  page, so no "already loaded" flag is needed (a Page.Store flag survives `hugo server`
+  rebuilds and would drop the script after the first edit).
+  data-cfasync="false": Cloudflare Rocket Loader cannot run ES module scripts.
+*/ -}}
+{{- with resources.Get "js/mermaid-init.js" | fingerprint }}
+<script data-cfasync="false" type="module" src="{{ .RelPermalink }}"></script>
+{{- end }}
 <style>
   .markdown-body pre.mermaid-diagram { padding: 0; text-align: center; background-color: transparent; }
   /* Diagrams are drawn with light-theme colors; keep them on a light card in dark mode. */
   [data-theme="dark"] .markdown-body pre.mermaid-diagram { padding: 16px; background-color: #fff; }
 </style>
-{{- /* data-cfasync="false": Cloudflare Rocket Loader cannot run ES module scripts, so opt this one out. */}}
-<script data-cfasync="false" type="module">
-  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
-  import elkLayouts from 'https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0/dist/mermaid-layout-elk.esm.min.mjs';
-
-  mermaid.registerLayoutLoaders(elkLayouts);
-  mermaid.initialize({
-    startOnLoad: false,
-    // Sequential ids: the default timestamp ids can collide when a page has several diagrams.
-    deterministicIds: true,
-    layout: 'elk',
-    theme: 'base',
-    themeVariables: {
-      fontFamily: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif',
-      fontSize: '15px',
-      primaryColor: '#ffffff',
-      primaryTextColor: '#1a1a1a',
-      primaryBorderColor: '#444444',
-      lineColor: '#555555',
-      clusterBkg: '#f6f8fa',
-      clusterBorder: '#d0d7de',
-      edgeLabelBackground: '#ffffff',
-    },
-  });
-  // The ELK plugin's CDN build loads a second copy of mermaid, which auto-renders every
-  // ".mermaid" element on the load event (Cloudflare Rocket Loader re-fires that event late)
-  // and collides with this run. So diagrams use their own class and are rendered only here.
-  mermaid.run({ querySelector: 'pre.mermaid-diagram' });
-</script>
-{{- end }}
