@@ -1,13 +1,13 @@
-<pre class="mermaid">
+<pre class="mermaid-diagram">
 {{ .Inner | htmlEscape | safeHTML }}
 </pre>
 {{- /* Load mermaid.js once per page, only on pages that contain a diagram. */ -}}
 {{- if not (.Page.Store.Get "hasMermaid") }}
 {{- .Page.Store.Set "hasMermaid" true }}
 <style>
-  .markdown-body pre.mermaid { padding: 0; text-align: center; background-color: transparent; }
+  .markdown-body pre.mermaid-diagram { padding: 0; text-align: center; background-color: transparent; }
   /* Diagrams are drawn with light-theme colors; keep them on a light card in dark mode. */
-  [data-theme="dark"] .markdown-body pre.mermaid { padding: 16px; background-color: #fff; }
+  [data-theme="dark"] .markdown-body pre.mermaid-diagram { padding: 16px; background-color: #fff; }
 </style>
 {{- /* data-cfasync="false": Cloudflare Rocket Loader cannot run ES module scripts, so opt this one out. */}}
 <script data-cfasync="false" type="module">
@@ -16,8 +16,6 @@
 
   mermaid.registerLayoutLoaders(elkLayouts);
   mermaid.initialize({
-    // Rendered explicitly below, exactly once: Rocket Loader re-fires the load event,
-    // which would start a second, overlapping run with startOnLoad.
     startOnLoad: false,
     // Sequential ids: the default timestamp ids can collide when a page has several diagrams.
     deterministicIds: true,
@@ -35,6 +33,9 @@
       edgeLabelBackground: '#ffffff',
     },
   });
-  mermaid.run();
+  // The ELK plugin's CDN build loads a second copy of mermaid, which auto-renders every
+  // ".mermaid" element on the load event (Cloudflare Rocket Loader re-fires that event late)
+  // and collides with this run. So diagrams use their own class and are rendered only here.
+  mermaid.run({ querySelector: 'pre.mermaid-diagram' });
 </script>
 {{- end }}
